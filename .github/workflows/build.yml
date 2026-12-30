@@ -1,0 +1,42 @@
+name: Build Super 9000 VST3
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            arch: arm64
+            artifact: Super9000Channel-macOS-arm64
+          - os: windows-latest
+            arch: x64
+            artifact: Super9000Channel-Windows-x64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target Super9000Clone_VST3 -j
+
+      - name: Ad-hoc sign macOS VST3
+        if: runner.os == 'macOS'
+        run: codesign --force --deep --sign - "build/Super9000Clone_artefacts/Release/VST3/Super 9000 Channel.vst3"
+
+      - name: Upload VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/Super9000Clone_artefacts/Release/VST3/
+
